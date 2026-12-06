@@ -97,3 +97,35 @@ test('showsMap', () => {
   assert.equal(showsMap(one, 'always'), true);
   assert.equal(showsMap(two, 'never'), false);
 });
+
+// A roll the roll dialog marked with its Target number
+const marked = {
+  ...atlasRoll, total: 18, source: { ...atlasRoll.source, abilityName: 'Scimitar · from behind: Fail' },
+  tabletopQol: { target: 19, under: false, outcome: 'fail', name: 'Scimitar · from behind' },
+};
+
+test('readRoll: the Outcome, read field by field and saved', () => {
+  const read = readRoll(marked, 'Cave')!;
+  assert.deepEqual(read.tabletopQol, { target: 19, under: false, outcome: 'fail', name: 'Scimitar · from behind' });
+  assert.deepEqual(readRoll(JSON.parse(JSON.stringify(read))), read);
+  const odd = (tabletopQol: unknown) => readRoll({ ...marked, tabletopQol })!.tabletopQol;
+  assert.deepEqual(odd({ target: 40, under: true, outcome: 'success' }), { target: 40, under: true, outcome: 'success' }); // no name
+  assert.deepEqual(odd({ target: 19, under: false, outcome: 'fail', name: 'x'.repeat(201) }), { target: 19, under: false, outcome: 'fail' });
+  assert.equal(odd({ target: '19', under: false, outcome: 'fail' }), undefined);
+  assert.equal(odd({ target: Infinity, under: false, outcome: 'fail' }), undefined);
+  assert.equal(odd({ target: 19, under: 'no', outcome: 'fail' }), undefined);
+  assert.equal(odd({ target: 19, under: false, outcome: 'win' }), undefined);
+  assert.equal(odd({ target: 19, outcome: 'fail' }), undefined);
+  assert.equal(odd('fail'), undefined);
+  assert.equal(readRoll(atlasRoll)!.tabletopQol, undefined);
+});
+
+test('rowParts: the Outcome mark after landing, its tooltip, and "what" without the suffix', () => {
+  const landed = rowParts(readRoll(marked)!, true);
+  assert.deepEqual(landed.outcome, { result: 'fail', tooltip: 'vs 19' });
+  assert.equal(landed.what, 'Scimitar · from behind');
+  assert.equal(rowParts(readRoll(marked)!, false).outcome, undefined);
+  const under = rowParts(readRoll({ ...marked, tabletopQol: { target: 40, under: true, outcome: 'success' } })!, true);
+  assert.deepEqual(under.outcome, { result: 'success', tooltip: 'vs 40 or under' });
+  assert.equal(under.what, ''); // the roll had no name: the suffix alone is not shown
+});

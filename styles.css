@@ -81,6 +81,16 @@
   color: var(--text-on-accent);
 }
 
+.tabletop-suite-roll__ways {
+  display: flex;
+  gap: var(--size-4-1);
+}
+
+.tabletop-suite-roll__ways button.is-active {
+  background-color: var(--interactive-accent);
+  color: var(--text-on-accent);
+}
+
 .tabletop-suite-roll__error {
   color: var(--text-error);
   min-height: 1.5em;
@@ -165,12 +175,14 @@
 }
 
 .tabletop-suite-roll-log__mark--advantage,
-.tabletop-suite-roll-log__mark--high {
+.tabletop-suite-roll-log__mark--high,
+.tabletop-suite-roll-log__mark--success {
   color: var(--color-green);
 }
 
 .tabletop-suite-roll-log__mark--disadvantage,
-.tabletop-suite-roll-log__mark--low {
+.tabletop-suite-roll-log__mark--low,
+.tabletop-suite-roll-log__mark--fail {
   color: var(--color-red);
 }
 

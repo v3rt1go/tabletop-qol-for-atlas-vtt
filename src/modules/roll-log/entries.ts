@@ -1,5 +1,6 @@
 // The roll log's entries and settings, read from what Atlas announces and from data.json. Pure: no Obsidian here.
-import type { AdvantageSide, RollCrit } from '../../atlas/types.ts';
+import type { AdvantageSide, RollCrit, RollResult } from '../../atlas/types.ts';
+import { targetText, type Outcome } from '../roll-dialog/dice.ts';
 
 /**
  * A logged roll: the fields of Atlas' `DiceRollResult` (`types/diceTypes.ts`) the log shows, under Atlas' names, and
@@ -15,7 +16,11 @@ export interface LoggedRoll {
   advantage?: AdvantageSide;
   crit?: Exclude<RollCrit, null>;
   source?: { tokenName?: string; abilityName?: string };
+  /** The roll dialog's Target number and Outcome; `name` is the ability name before the suffix. */
+  tabletopQol?: TargetMark;
 }
+
+export type TargetMark = NonNullable<RollResult['tabletopQol']>;
 
 export type MapName = 'always' | 'never' | 'several';
 export const KEEP_CHOICES = [100, 250, 500, 1000] as const;
@@ -65,6 +70,11 @@ export function readRoll(value: unknown, map?: string): LoggedRoll | null {
     const abilityName = text(value.source.abilityName);
     if (tokenName || abilityName) roll.source = { ...(tokenName && { tokenName }), ...(abilityName && { abilityName }) };
   }
+  const mark = value.tabletopQol;
+  if (isObject(mark) && finite(mark.target) && typeof mark.under === 'boolean' && (mark.outcome === 'success' || mark.outcome === 'fail')) {
+    const name = text(mark.name);
+    roll.tabletopQol = { target: mark.target, under: mark.under, outcome: mark.outcome, ...(name && name.length <= 200 && { name }) };
+  }
   return roll;
 }
 
@@ -113,18 +123,22 @@ export function showsMap(entries: readonly LoggedRoll[], mapName: MapName): bool
   return new Set(entries.map((entry) => entry.map)).size > 1;
 }
 
-/** What one row shows. Until its dice land: no total, no dice, no critical mark, as Atlas' own log does. */
+/** What one row shows. Until its dice land: no total, no dice, no critical or Outcome mark, as Atlas' own log does. */
 export function rowParts(roll: LoggedRoll, landed: boolean): {
   who: string; what: string; formula: string; total: string;
   dice: { value: string; dropped: boolean }[]; advantage?: AdvantageSide; crit?: 'high' | 'low';
+  outcome?: { result: Outcome; tooltip: string };
 } {
+  const mark = roll.tabletopQol;
   return {
     who: roll.source?.tokenName ?? '',
-    what: roll.source?.abilityName ?? '',
+    // A marked roll's ability name carries the suffix; the mark shows the Outcome instead
+    what: mark ? mark.name ?? '' : roll.source?.abilityName ?? '',
     formula: roll.formula,
     total: landed ? String(roll.total) : '…',
     dice: landed ? roll.rolls.map((die) => ({ value: String(die.value), dropped: die.dropped === true })) : [],
     ...(roll.advantage && { advantage: roll.advantage }),
     ...(landed && roll.crit && { crit: roll.crit }),
+    ...(landed && mark && { outcome: { result: mark.outcome, tooltip: targetText(mark.target, mark.under) } }),
   };
 }

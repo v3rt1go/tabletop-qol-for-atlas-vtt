@@ -11,9 +11,13 @@ export interface RollDialogSettings {
   rollAtOnce: boolean;
   /** Show Atlas' "Show to players" switch in the dialog. */
   shareSwitch: boolean;
+  /** Show a Target field on Tests and mark the roll Success or Fail. */
+  target: boolean;
+  /** Players shown a marked roll see its Outcome. */
+  showOutcome: boolean;
 }
 
-export const DEFAULT_SETTINGS: RollDialogSettings = { openFor: 'all', rollAtOnce: false, shareSwitch: true };
+export const DEFAULT_SETTINGS: RollDialogSettings = { openFor: 'all', rollAtOnce: false, shareSwitch: true, target: false, showOutcome: true };
 
 export interface ClickKeys {
   metaKey: boolean;

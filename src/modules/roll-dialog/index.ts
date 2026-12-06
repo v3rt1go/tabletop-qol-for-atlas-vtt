@@ -22,7 +22,7 @@ export const rollDialog: SuiteModule<RollDialogSettings> = {
       const intent = clickIntent(click, Platform.isMacOS, settings.rollAtOnce);
       if (intent === 'roll') return roll(call);
       if (intent !== 'dialog') return roll({ ...call, options: withSide(call.options, intent) });
-      new RollDialog(app, call, roll, settings.shareSwitch).open();
+      new RollDialog(app, call, roll, settings).open();
       // shortcut: the caller reads null as "no roll made" and shows nothing; the dialog makes the roll later
       return null;
     }, () => new Notice('Tabletop QoL: the roll dialog does not work with this version of Atlas VTT.'));
@@ -40,5 +40,13 @@ export const rollDialog: SuiteModule<RollDialogSettings> = {
     new Setting(el).setName('"Show to players" switch').setDesc('Shows Atlas\' own "Show to players" switch in the dialog. It changes the setting for every roll, as the dice tray\'s switch does.')
       .addToggle((toggle) => toggle.setValue(settings.shareSwitch)
         .onChange(async (value) => { settings.shareSwitch = value; await save(); }));
+    let outcomeSetting: Setting | undefined;
+    new Setting(el).setName('Target number').setDesc('Shows a Target field on attacks, saves and other Tests, and marks the roll Success or Fail.')
+      .addToggle((toggle) => toggle.setValue(settings.target)
+        .onChange(async (value) => { settings.target = value; outcomeSetting?.settingEl.toggle(value); await save(); }));
+    outcomeSetting = new Setting(el).setName('Show the outcome to players').setDesc('Players shown the roll also see Success or Fail, never the Target number.')
+      .addToggle((toggle) => toggle.setValue(settings.showOutcome)
+        .onChange(async (value) => { settings.showOutcome = value; await save(); }));
+    outcomeSetting.settingEl.toggle(settings.target);
   },
 };

@@ -1,4 +1,5 @@
 import { ItemView, setIcon, type WorkspaceLeaf } from 'obsidian';
+import { outcomeLabel } from '../roll-dialog/dice.ts';
 import { rowParts, showsMap, type RollLogSettings } from './entries.ts';
 
 export const VIEW_TYPE = 'tabletop-qol-roll-log';
@@ -73,6 +74,12 @@ export class RollLogView extends ItemView {
       if (withMap && roll.map) top.createSpan({ text: roll.map });
       for (const mark of [row.advantage, row.crit]) {
         if (mark) top.createSpan({ cls: `tabletop-suite-roll-log__mark tabletop-suite-roll-log__mark--${mark}`, text: MARKS[mark] });
+      }
+      if (row.outcome) {
+        top.createSpan({
+          cls: `tabletop-suite-roll-log__mark tabletop-suite-roll-log__mark--${row.outcome.result}`,
+          text: outcomeLabel(row.outcome.result), attr: { 'aria-label': row.outcome.tooltip },
+        });
       }
       if (row.who || row.what) {
         const said = item.createDiv({ cls: 'tabletop-suite-roll-log__said' });

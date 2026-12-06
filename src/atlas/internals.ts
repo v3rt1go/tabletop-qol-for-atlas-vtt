@@ -1,7 +1,7 @@
 // Every reach into Atlas VTT's internals is in this file: Atlas has no official calls for these.
 // Each one checks what it finds and gives up quietly when an Atlas release has changed it.
 import type { App, EventRef } from 'obsidian';
-import type { DiceTool, RollCall } from './types.ts';
+import type { DiceTool, RollCall, RollResult } from './types.ts';
 
 const ATLAS_PLUGIN = 'atlas-vtt';
 const ATLAS_MAP_VIEW = 'atlas-vtt';
@@ -135,6 +135,29 @@ export function interceptRolls(app: App, intercept: (call: RollCall, roll: Roll)
     app.workspace.offref(layout);
     while (restores.length) restores.pop()?.();
   };
+}
+
+/**
+ * Calls `mark` with the first roll `tool` announces while `run` makes it, before Atlas' own listeners read it, so a
+ * change shows on Atlas' card, in its dice log and in what it shares with players. Returns what `run` returns. Where
+ * the tool has no bus Atlas' way, the roll is made unmarked.
+ */
+export function markRoll<T>(tool: DiceTool, mark: (roll: RollResult) => void, run: () => T): T {
+  const bus = (tool as unknown as { eventBus?: Partial<MapBus> & { prependListener?: MapBus['on'] } }).eventBus;
+  if (typeof bus?.prependListener !== 'function' || typeof bus.off !== 'function') return run();
+  let marked = false;
+  // `prependListener` breaks `onRolled`'s rule on purpose: that rule guards against holding a roll, which breaks Atlas
+  // Online's roll attribution. This holds nothing: two fields change in the same synchronous emit, before any Atlas
+  // listener runs. See docs/15-target-number.md in tabletop-suite, "Marking the roll".
+  const listener = (roll: unknown): void => {
+    if (marked) return;
+    marked = true;
+    try {
+      if (typeof roll === 'object' && roll !== null && typeof (roll as RollResult).total === 'number') mark(roll as RollResult);
+    } catch (error) { console.error('[Tabletop QoL] target number:', error); }
+  };
+  bus.prependListener('dice-rolled', listener);
+  try { return run(); } finally { bus.off('dice-rolled', listener); }
 }
 
 /**

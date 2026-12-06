@@ -36,8 +36,13 @@ export interface DieGroup {
 export type AdvantageRule = { kind: 'keep' } | { kind: 'die'; sides: number } | { kind: 'number'; value: number };
 
 /** A dice set's dice and rules: what a bare bonus rolls and what each side of advantage does. */
+/** A dice set's critical rule (`types/diceRulesTypes.ts`). */
+export type CritRule = 'natural' | 'roll-under' | 'doubles' | 'high-total' | 'none';
+
 export interface RollingDice {
   dice: readonly DieGroup[];
+  /** Missing on an Atlas older than the rule. */
+  crit?: CritRule;
   advantage?: AdvantageRule;
   disadvantage?: AdvantageRule;
 }
@@ -53,6 +58,15 @@ export interface DiceTool {
 
 /** A roll's critical mark, from the collection's rule (`tools/diceCrit.ts`). */
 export type RollCrit = 'high' | 'low' | null;
+
+/** The fields of Atlas' roll result (`DiceRollResult`) the roll dialog reads and marks. */
+export interface RollResult {
+  total: number;
+  crit?: RollCrit;
+  source?: RollSource;
+  /** The plugin's own field: the roll dialog's Target number and Outcome. */
+  tabletopQol?: { target: number; under: boolean; outcome: 'success' | 'fail'; /** The ability name before the suffix. */ name?: string };
+}
 
 /** One call of `rollDice`, as a caller made it. */
 export interface RollCall {

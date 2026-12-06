@@ -1,8 +1,10 @@
-import { ButtonComponent, ExtraButtonComponent, Modal, Setting, type App } from 'obsidian';
-import { showRollsToPlayers, type Roll } from '../../atlas/internals.ts';
-import type { RollCall, RollingDice, Side } from '../../atlas/types.ts';
+import { ButtonComponent, ExtraButtonComponent, Modal, Notice, Setting, type App } from 'obsidian';
+import { markRoll, showRollsToPlayers, type Roll } from '../../atlas/internals.ts';
+import type { RollCall, RollingDice, RollResult, Side } from '../../atlas/types.ts';
+import type { RollDialogSettings } from './clicks.ts';
 import {
-  addedNumber, completed, rolledFormula, rollTitle, sidedFormula, sidesFor, thrownDice, withFlavor, withSide, type DrawnDie,
+  addedNumber, completed, holdsSetDice, outcome, outcomeLabel, readTarget, rolledFormula, rollTitle, setWay, sidedFormula, sidesFor, targetHint, targetName,
+  targetText, thrownDice, withFlavor, withSide, type DrawnDie,
 } from './dice.ts';
 
 // Left to right as on screen; Normal in the middle
@@ -46,8 +48,13 @@ export class RollDialog extends Modal {
   private errorEl!: HTMLElement;
   private rollButton!: ButtonComponent;
   private sideButtons: [Side, HTMLButtonElement][] = [];
+  private target: number | undefined;
+  /** Roll under; fixed by the set's critical rule, else the GM's pick, Meet or beat on every new dialog. */
+  private under = false;
+  private targetSetting?: Setting;
+  private wayButtons: [boolean, HTMLButtonElement][] = [];
 
-  constructor(app: App, private readonly call: RollCall, private readonly roll: Roll, private readonly shareSwitch: boolean) {
+  constructor(app: App, private readonly call: RollCall, private readonly roll: Roll, private readonly settings: RollDialogSettings) {
     super(app);
     // The dice set's dice and rules: what a bare bonus rolls and what advantage does
     this.rolling = call.tool.rollingDice?.(call.options?.set) ?? { dice: [] };
@@ -80,6 +87,7 @@ export class RollDialog extends Modal {
     });
     new Setting(contentEl).setName('Flavor').setDesc('Optional: what the roll is for')
       .addText((text) => text.onChange((value) => { this.flavor = value; }));
+    if (this.settings.target && holdsSetDice(this.call.formula, this.rolling)) this.addTarget(contentEl);
 
     this.errorEl = contentEl.createDiv({ cls: 'tabletop-suite-roll__error', attr: { role: 'alert' } });
     const footer = contentEl.createDiv({ cls: 'tabletop-suite-roll__footer' });
@@ -91,7 +99,7 @@ export class RollDialog extends Modal {
 
   /** Atlas' own "Show to players" setting, shared with the dice tray: it stays as set for every later roll. */
   private addShareSwitch(footer: HTMLElement): void {
-    const players = this.shareSwitch ? showRollsToPlayers(this.app) : null;
+    const players = this.settings.shareSwitch ? showRollsToPlayers(this.app) : null;
     if (!players) return void footer.createDiv(); // keeps Roll on the right
     const toggle = new ExtraButtonComponent(footer);
     const show = (): void => {
@@ -102,6 +110,47 @@ export class RollDialog extends Modal {
     };
     toggle.onClick(() => { players.set(!players.shown()); show(); });
     show();
+  }
+
+  /** The Target field, and the Way to succeed: the set's, else a switch starting at Meet or beat. */
+  private addTarget(contentEl: HTMLElement): void {
+    const way = setWay(this.rolling);
+    this.under = way === 'under';
+    this.targetSetting = new Setting(contentEl).setName('Target').addText((text) => {
+      text.inputEl.inputMode = 'numeric';
+      text.onChange((value) => { this.target = readTarget(value); this.refreshTarget(); });
+    });
+    if (!way) {
+      const group = this.targetSetting.controlEl.createDiv({ cls: 'tabletop-suite-roll__ways', attr: { role: 'group', 'aria-label': 'Way to succeed' } });
+      this.wayButtons = ([[false, 'Meet or beat'], [true, 'Roll under']] as const).map(([under, label]) => {
+        const button = group.createEl('button', { text: label });
+        button.addEventListener('click', () => { this.under = under; this.refreshTarget(); });
+        return [under, button];
+      });
+    }
+    this.refreshTarget();
+  }
+
+  private refreshTarget(): void {
+    this.targetSetting?.setDesc(this.target === undefined ? '' : targetHint(this.target, this.under));
+    for (const [under, button] of this.wayButtons) {
+      button.toggleClass('is-active', under === this.under);
+      button.setAttr('aria-pressed', String(under === this.under));
+    }
+  }
+
+  /** Writes the Outcome onto Atlas' roll: in its ability name as the settings and "Show to players" allow, else a notice. */
+  private mark(roll: RollResult, target: number, under: boolean): void {
+    const result = outcome(roll.total, target, under, roll.crit ?? null);
+    const name = roll.source?.abilityName;
+    roll.tabletopQol = { target, under, outcome: result, ...(name && { name }) };
+    // Unknown counts as shown: the Target number must never reach players
+    const hidden = showRollsToPlayers(this.app)?.shown() === false;
+    if (hidden || this.settings.showOutcome) {
+      roll.source = { ...(roll.source ?? { type: 'toolbar' }), abilityName: targetName(name, target, under, result, hidden) };
+    } else {
+      new Notice(`${name ? `${name} ` : ''}${targetText(target, under)}: ${outcomeLabel(result)} (hidden from players)`);
+    }
   }
 
   private formula(): string {
@@ -123,9 +172,13 @@ export class RollDialog extends Modal {
 
   private submit(): void {
     if (this.rollButton.disabled) return;
-    const result = this.roll({
+    const call = {
       ...this.call, formula: this.formula(), source: withFlavor(this.call.source, this.flavor), options: withSide(this.call.options, this.side),
-    });
+    };
+    const { target, under } = this;
+    const result = target === undefined || !this.targetSetting
+      ? this.roll(call)
+      : markRoll(call.tool, (roll) => this.mark(roll, target, under), () => this.roll(call));
     if (result === null) return void this.errorEl.setText('Atlas did not make this roll.');
     this.close();
   }

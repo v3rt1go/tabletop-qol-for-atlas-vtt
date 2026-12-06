@@ -1,5 +1,5 @@
 // Formula arithmetic for the dialog: what a roll will throw and add. Plain functions; Atlas makes the roll itself.
-import type { DieGroup, RollingDice, RollOptions, RollSource, Side } from '../../atlas/types.ts';
+import type { DieGroup, RollCrit, RollingDice, RollOptions, RollResult, RollSource, Side } from '../../atlas/types.ts';
 
 const LABELS = /\[[^\]]*\]/g;
 const DICE_TERM = /([+-]?)\s*(\d*)d(\d+)([a-z!<>=]*\d*)/gi;
@@ -47,16 +47,20 @@ export function rolledFormula(formula: string, modifier: string, setDice: readon
   return withModifier(diceTerms(modifier).length ? completed(formula, setDice) : formula, modifier);
 }
 
-/** The sides of advantage that change a roll: the set has a rule for them and the roll holds all of the set's dice (Atlas' `advantageSidesFor`). */
-export function sidesFor(formula: string, rolling: RollingDice): ('advantage' | 'disadvantage')[] {
+/** Whether the roll holds all of the dice set's dice: a Test, as Atlas judges for advantage (`advantageSidesFor`). */
+export function holdsSetDice(formula: string, rolling: RollingDice): boolean {
   const held = new Map<number, number>();
   for (const t of diceTerms(completed(formula, rolling.dice))) if (t.plain && !t.negative) held.set(t.sides, (held.get(t.sides) ?? 0) + t.count);
-  const holds = rolling.dice.length > 0 && rolling.dice.every(({ count, sides }) => {
+  return rolling.dice.length > 0 && rolling.dice.every(({ count, sides }) => {
     const left = (held.get(sides) ?? 0) - count;
     held.set(sides, left);
     return left >= 0;
   });
-  return holds ? (['advantage', 'disadvantage'] as const).filter((side) => rolling[side]) : [];
+}
+
+/** The sides of advantage that change a roll: the set has a rule for them and the roll is a Test. */
+export function sidesFor(formula: string, rolling: RollingDice): ('advantage' | 'disadvantage')[] {
+  return holdsSetDice(formula, rolling) ? (['advantage', 'disadvantage'] as const).filter((side) => rolling[side]) : [];
 }
 
 const ruleFor = (rolling: RollingDice, side: Side) => (side === 'normal' ? undefined : rolling[side]);
@@ -130,4 +134,40 @@ export function withFlavor(source: RollSource | undefined, flavor: string): Roll
 export function rollTitle(source: RollSource | undefined): string {
   const owner = source?.tokenName ?? source?.statblockPath?.split('/').pop()?.replace(/\.md$/, '');
   return [owner, source?.abilityName].filter(Boolean).join(' — ') || 'Roll';
+}
+
+export type Outcome = NonNullable<RollResult['tabletopQol']>['outcome'];
+
+export const outcomeLabel = (result: Outcome): string => (result === 'success' ? 'Success' : 'Fail');
+
+/** The set's way to succeed from its critical rule: 'under' for Roll under, 'over' for Meet or beat; none lets the GM pick. */
+export function setWay(rolling: RollingDice): 'under' | 'over' | undefined {
+  if (rolling.crit === 'roll-under') return 'under';
+  return rolling.crit === 'natural' || rolling.crit === 'doubles' || rolling.crit === 'high-total' ? 'over' : undefined;
+}
+
+/** The Target field as a whole number, or none. */
+export function readTarget(value: string): number | undefined {
+  return /^\s*-?\d+\s*$/.test(value) ? Number(value) : undefined;
+}
+
+/** Atlas' critical decides; else the total meets or beats the target, or is at most it when `under`. */
+export function outcome(total: number, target: number, under: boolean, crit: RollCrit): Outcome {
+  if (crit) return crit === 'high' ? 'success' : 'fail';
+  return (under ? total <= target : total >= target) ? 'success' : 'fail';
+}
+
+export const targetText = (target: number, under: boolean): string => `vs ${target}${under ? ' or under' : ''}`;
+export const targetHint = (target: number, under: boolean): string => `Needs ${target} or ${under ? 'less' : 'more'}`;
+
+// Atlas' limit for the players' copy of an ability name (`online/protocol/dice.ts`, `MAX_ABILITY_NAME`)
+const MAX_NAME = 200;
+
+/** The ability name with the outcome after it, and the Target number when `withTarget`; the name is cut to fit, never the suffix. */
+export function targetName(name: string | undefined, target: number, under: boolean, result: Outcome, withTarget: boolean): string {
+  const said = outcomeLabel(result);
+  if (!name) return withTarget ? `${targetText(target, under)}: ${said}` : said;
+  const suffix = `${withTarget ? ` · ${targetText(target, under)}` : ''}: ${said}`;
+  const room = MAX_NAME - suffix.length;
+  return (name.length > room ? `${name.slice(0, room - 1)}…` : name) + suffix;
 }
