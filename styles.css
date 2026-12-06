@@ -318,61 +318,50 @@
 }
 
 /*
- * Atlas' own roll cards, dice log entries and table log rows of a roll the roll dialog marked (`markOutcomes`): a ring,
- * a tint and the Outcome in a pill; on a card and a table log row once the dice land, as Atlas shows a critical. The
- * dice log's entry is marked at once: its name already says the Outcome.
+ * Atlas' own roll cards, dice log entries and table log rows of a roll the roll dialog marked (`markOutcomes`): a
+ * quiet tint and a small chip after the name, ✓ or ✕ and the Target number ("✓ ≥15"). The name says Success or Fail
+ * in words; the chip only helps the eye. On a card and a table log row once the dice land, as Atlas shows a critical.
  */
-.atlas-dice-roll[data-tabletop-qol-outcome="success"],
-.dice-log-entry[data-tabletop-qol-outcome="success"],
-.atlas-online-log__roll[data-tabletop-qol-outcome="success"] {
+[data-tabletop-qol-outcome="success"] {
   --tabletop-suite-outcome-rgb: var(--color-green-rgb);
 }
 
-.atlas-dice-roll[data-tabletop-qol-outcome="fail"],
-.dice-log-entry[data-tabletop-qol-outcome="fail"],
-.atlas-online-log__roll[data-tabletop-qol-outcome="fail"] {
+[data-tabletop-qol-outcome="fail"] {
   --tabletop-suite-outcome-rgb: var(--color-red-rgb);
 }
 
-.atlas-dice-roll[data-tabletop-qol-outcome]:has(.atlas-dice-roll__total > *) .atlas-dice-roll__sheet,
-.dice-log-entry[data-tabletop-qol-outcome],
-.atlas-online-log__roll[data-tabletop-qol-outcome]:not(:has(.is-rolling)) {
-  outline: 2px solid rgb(var(--tabletop-suite-outcome-rgb));
-  outline-offset: -2px;
-  background-image: linear-gradient(rgba(var(--tabletop-suite-outcome-rgb), 0.16), rgba(var(--tabletop-suite-outcome-rgb), 0.16));
+/* The card over the map: a thin ring at half strength and a light wash */
+.atlas-dice-roll[data-tabletop-qol-outcome]:has(.atlas-dice-roll__total > *) .atlas-dice-roll__sheet {
+  outline: 1px solid rgba(var(--tabletop-suite-outcome-rgb), 0.5);
+  outline-offset: -1px;
+  background-image: linear-gradient(rgba(var(--tabletop-suite-outcome-rgb), 0.08), rgba(var(--tabletop-suite-outcome-rgb), 0.08));
 }
 
+/* A log entry: an accent bar on the left, a softly coloured border, a faint wash */
+.dice-log-entry[data-tabletop-qol-outcome],
+.atlas-online-log__roll[data-tabletop-qol-outcome]:not(:has(.is-rolling)) {
+  border-color: rgba(var(--tabletop-suite-outcome-rgb), 0.35);
+  box-shadow: inset 3px 0 0 rgba(var(--tabletop-suite-outcome-rgb), 0.8);
+  background-image: linear-gradient(rgba(var(--tabletop-suite-outcome-rgb), 0.06), rgba(var(--tabletop-suite-outcome-rgb), 0.06));
+}
+
+/* The chip */
 .atlas-dice-roll[data-tabletop-qol-outcome]:has(.atlas-dice-roll__total > *) [data-tabletop-qol-pill]::after,
 .dice-log-entry[data-tabletop-qol-outcome] [data-tabletop-qol-pill]::after,
 .atlas-online-log__roll[data-tabletop-qol-outcome]:not(:has(.is-rolling)) [data-tabletop-qol-pill]::after {
   content: attr(data-tabletop-qol-pill);
-  align-self: flex-start;
+  display: inline-block;
   flex-shrink: 0;
-  margin-left: var(--size-4-2);
-  padding: 0 var(--size-4-2);
-  border-radius: var(--radius-s);
-  background-color: rgb(var(--tabletop-suite-outcome-rgb));
-  color: var(--text-on-accent);
-  font-size: var(--font-ui-smaller);
+  margin-left: 0.5em;
+  padding: 0 0.5em;
+  border-radius: 999px;
+  background-color: rgba(var(--tabletop-suite-outcome-rgb), 0.16);
+  color: rgb(var(--tabletop-suite-outcome-rgb));
+  font-size: 0.85em;
   font-weight: var(--font-semibold);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: normal;
+  line-height: 1.5;
   white-space: nowrap;
-}
-
-/* In the dice log the pill has its own line, under the total */
-.dice-log-entry [data-tabletop-qol-pill]::after {
-  margin-left: 0;
-}
-
-/* On Atlas' roll card the pill takes a line of its own under the name, so the name keeps its room */
-.atlas-dice-roll__who[data-tabletop-qol-pill] {
-  flex-wrap: wrap;
-  justify-content: center;
-  row-gap: var(--size-4-1);
-}
-
-.atlas-dice-roll__who[data-tabletop-qol-pill]::after {
-  flex-basis: auto;
-  margin-left: 0;
+  vertical-align: baseline;
 }

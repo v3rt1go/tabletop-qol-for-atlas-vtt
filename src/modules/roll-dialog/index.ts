@@ -3,12 +3,15 @@ import { interceptRolls, markOutcomes } from '../../atlas/internals.ts';
 import type { RollResult } from '../../atlas/types.ts';
 import type { SuiteModule } from '../../module.ts';
 import { clickIntent, DEFAULT_SETTINGS, opensFor, userClick, type OpenFor, type RollDialogSettings } from './clicks.ts';
-import { outcomeIn, outcomeLabel, targetCondition, unmarked, withSide } from './dice.ts';
+import { outcomeIn, unmarked, withSide } from './dice.ts';
 import { rollMarked } from './mark.ts';
 import { RollDialog } from './dialog.ts';
 
 const MOD_KEY = Platform.isMacOS ? 'Cmd' : 'Ctrl';
 const ALT_KEY = Platform.isMacOS ? 'Option' : 'Alt';
+
+// The chip after a marked roll's name in Atlas: the name says Success or Fail in words
+const outcomeIcon = (outcome: string): string => (outcome === 'success' ? '✓' : '✕');
 
 export const rollDialog: SuiteModule<RollDialogSettings> = {
   id: 'roll-dialog',
@@ -22,10 +25,10 @@ export const rollDialog: SuiteModule<RollDialogSettings> = {
     const stopOutcomes = markOutcomes(app, (roll, name) => {
       if (!settings.target) return null;
       const mark = (roll as RollResult | null)?.tabletopQol;
-      if (mark) return { outcome: mark.outcome, label: `${outcomeLabel(mark.outcome)} · ${targetCondition(mark.target, mark.under)}` };
+      if (mark) return { outcome: mark.outcome, label: `${outcomeIcon(mark.outcome)} ${mark.under ? '≤' : '≥'}${mark.target}` };
       // A row Atlas draws from a copy of the roll (Atlas Online's table log): only its name says the Outcome
       const said = roll ? null : outcomeIn(name);
-      return said && { outcome: said, label: outcomeLabel(said) };
+      return said && { outcome: said, label: outcomeIcon(said) };
     });
     const stopRolls = interceptRolls(app, (asked, roll) => {
       // A re-roll of a marked roll (Atlas' "Roll again"): its own name back, compared again with its Target number
