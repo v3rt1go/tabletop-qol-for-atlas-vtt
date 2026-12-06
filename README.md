@@ -2,7 +2,7 @@
 
 An [Obsidian](https://obsidian.md) plugin of quality-of-life add-ons for [Atlas VTT](https://github.com/atlas-vtt/atlas-vtt). Each add-on is a **module** you turn on and off by itself. There are two so far:
 
-- **Roll dialog**: before a roll you click, asks for advantage or disadvantage, a modifier and a flavor.
+- **Roll dialog**: before a roll you click, asks for advantage or disadvantage, a modifier, a flavor and, if you want, a Target number that marks the roll Success or Fail.
 - **Roll log**: every dice roll from every map in one panel in Obsidian's sidebar, kept until you clear it.
 
 Tabletop QoL is a community plugin. It is not made, endorsed or supported by Atlas VTT or Atlas Online.
@@ -49,6 +49,7 @@ Before a roll you click (in the dice tray, a statblock or a note), a dialog open
 - **A modifier**: a number or dice, such as `+2`, `1d4` or `-1d6 + 1`.
 - **A flavor**: a note that shows with the roll's name in Atlas' dice log.
 - **The dice it will throw**, drawn as you change the choices, with the die that advantage adds in its colour.
+- **A Target number**, with the *Target number* setting on (see below).
 
 Press **Roll** (or Enter) to roll through Atlas as usual: same 3D dice, same dice log, same sharing with players.
 
@@ -67,6 +68,34 @@ Settings:
 - **Open the dialog for**: every roll (default), statblock rolls only, or rolls of tokens on the scene.
 - **Roll at once by default**: a plain click rolls without the dialog, and Ctrl/Cmd-click opens it. Off by default.
 - **"Show to players" switch**: shows Atlas' own "Show to players" switch in the dialog. It changes the setting for every roll, as the dice tray's switch does. On by default.
+- **Target number**: shows a Target field in the dialog and marks the roll Success or Fail. Off by default.
+- **Show the outcome to players**: players who see the roll also see Success or Fail, never the Target number. On by default; shows while *Target number* is on.
+
+### Target number
+
+![The roll dialog with a Target of 14](docs/img/target-dialog.png)
+
+With the *Target number* setting on, the dialog has a **Target** field under Flavor on attacks, saves and other tests: rolls of the dice set's own dice, such as `1d20+5`, a bare `+5` or a Blessed `1d20+5+1d4`. Damage and plain dice, like `1d8+3` or `2d6` in a d20 game, get no field. The field starts empty on every roll, and an empty field rolls as before.
+
+Type a whole number and the hint says what the roll needs: "Needs 15 or more" or "Needs 40 or less". Which of the two comes from the dice set's critical rule in Atlas:
+
+- **Meet or beat** (the total is the target or more): sets whose rule is natural (d20 games), doubles (Daggerheart) or high total (Draw Steel).
+- **Roll under** (the total is the target or less): roll-under sets (Call of Cthulhu, Cairn).
+- A set with no critical rule shows a **Meet or beat | Roll under** switch. It starts at Meet or beat on every roll.
+
+Atlas' own critical decides first: a critical success is a Success and a critical fail a Fail, whatever the total. A roll with extra dice in it (Bless, Guidance) is never critical in Atlas, so its total decides.
+
+After the roll, the Outcome is added to the roll's name, as Atlas' card, dice log and players see it:
+
+- **Shown to players**, with *Show the outcome to players* on: `Scimitar: Success`.
+- **Hidden from players** (Atlas' "Show to players" off): `Scimitar · vs 15: Success`. Nobody else sees it, so the Target number is in it.
+- **Shown to players**, with *Show the outcome to players* off: the name is left alone, and you get an Obsidian notice: "Scimitar vs 15: Success (hidden from players)".
+
+On your own screen, Atlas' roll card and dice log also get a soft green or red tint and a small chip after the name: **✓ ≥15** or **✕ ≥15** (**≤40** for roll under). The roll log shows **Success** or **Fail** with the Target number and the way to succeed: **Target 15 or more**.
+
+**Roll again** from Atlas' dice log compares the new roll with the same Target number, so a re-roll (inspiration, pushing a roll) can turn a Fail into a Success. Re-rolling through the dialog fills the Target in.
+
+Rolls that skip the dialog (Shift, Alt or Ctrl/Cmd-click, *Roll at once by default*) and online players' rolls get no Target number.
 
 ## Roll log
 
@@ -74,13 +103,17 @@ A panel that lists every dice roll from every open map, newest first, until you 
 
 Atlas has its own dice log, inside the map, with the map's last 20 rolls. The roll log is for the GM's side of the screen: it keeps hundreds of rolls, from every map in one list, and they are still there after Obsidian restarts.
 
-Each row shows:
+![Rolls in the roll log, two of them marked Success and Fail against a Target number](docs/img/target-roll-log.png)
 
-- the time and, if you want it, the map's name;
-- who rolled: the token or statblock's name (blank for a roll from the dice tray);
+Each roll is a card that shows:
+
+- who rolled: the token or statblock's name (blank for a roll from the dice tray), the time and, if you want it, the map's name;
 - what was rolled: the ability's name, with the roll dialog's flavor;
-- the formula, the dice (dropped dice struck through) and the total;
-- an Advantage or Disadvantage mark, and a Critical or Critical fail mark.
+- marks for Advantage or Disadvantage, Critical or Critical fail, and **Success** or **Fail** with its Target number (**Target 16 or more**);
+- the formula and the total;
+- each die as a pill, by the name and colour the dice set gives it (Hope and Fear in Daggerheart), dropped dice struck through, and the number added.
+
+A roll marked Success has a green border, a Fail a red one.
 
 A new row shows at once with "…" in place of the total. The total and dice fill in a few seconds later, so the log doesn't spoil the 3D dice still in the air.
 
