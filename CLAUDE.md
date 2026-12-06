@@ -9,7 +9,7 @@ An Obsidian plugin (id `tabletop-qol`) of modules for Atlas VTT: the roll dialog
 
 ## Checking a change in Obsidian
 
-The test vault (`../test-vault`, stock Atlas, the plugin linked in as `.obsidian/plugins/tabletop-qol`) runs in the owner's Obsidian. Drive it with the Obsidian CLI; every command takes `vault=test-vault`.
+Details and `eval` tips: `docs/obsidian-check.md`. In short: the test vault (`../test-vault`, stock Atlas, the plugin linked in as `.obsidian/plugins/tabletop-qol`) runs in the owner's Obsidian. Drive it with the Obsidian CLI; every command takes `vault=test-vault`.
 
 1. `npm run reload`: type-checks, builds and reloads the plugin.
 2. Exercise the change with `obsidian vault=test-vault eval code="(async()=>{ …; return result })()"` (an expression; top-level `return` is a syntax error).
