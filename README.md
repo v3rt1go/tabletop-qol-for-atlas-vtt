@@ -66,7 +66,7 @@ Settings:
 
 - **Open the dialog for**: every roll (default), statblock rolls only, or rolls of tokens on the scene.
 - **Roll at once by default**: a plain click rolls without the dialog, and Ctrl/Cmd-click opens it. Off by default.
-- **"Show to players" switch**: shows Atlas' own "Show to players" switch in the dialog. It changes the setting for every roll, as the dice tray's switch does. Off by default.
+- **"Show to players" switch**: shows Atlas' own "Show to players" switch in the dialog. It changes the setting for every roll, as the dice tray's switch does. On by default.
 
 ## Roll log
 
