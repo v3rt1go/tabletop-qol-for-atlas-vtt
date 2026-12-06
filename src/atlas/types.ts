@@ -1,0 +1,64 @@
+// The shapes of the Atlas VTT values the suite reads, as Atlas 0.22.1 has them (`src/app/types/diceTypes.ts`,
+// `diceSetTypes.ts`, `tools/DiceTool.ts`). Atlas promises none of them; `internals.ts` checks before it uses them.
+
+export type AdvantageSide = 'advantage' | 'disadvantage';
+export type Side = AdvantageSide | 'normal';
+
+/** What a roll was made for: a statblock's ability, a token, or the toolbar. */
+export interface RollSource {
+  type: 'toolbar' | 'statblock';
+  tokenId?: string;
+  statblockPath?: string;
+  tokenName?: string;
+  tokenImagePath?: string;
+  abilityName?: string;
+}
+
+/** The token of a scene a roll was made for. */
+export interface RollOrigin {
+  viewId: string;
+  mapPath: string;
+  tokenId: string;
+}
+
+export interface RollOptions {
+  advantage?: AdvantageSide;
+  set?: unknown;
+  setAppearance?: boolean;
+}
+
+export interface DieGroup {
+  count: number;
+  sides: number;
+}
+
+/** What advantage (or disadvantage) does: keep the best of one more die, add a die, or add a number. */
+export type AdvantageRule = { kind: 'keep' } | { kind: 'die'; sides: number } | { kind: 'number'; value: number };
+
+/** A dice set's dice and rules: what a bare bonus rolls and what each side of advantage does. */
+export interface RollingDice {
+  dice: readonly DieGroup[];
+  advantage?: AdvantageRule;
+  disadvantage?: AdvantageRule;
+}
+
+/** One map's dice tool. A roll result is Atlas' own; the suite passes it on untouched. */
+export interface DiceTool {
+  rollDice(formula: string, source?: RollSource, origin?: RollOrigin, options?: RollOptions): unknown;
+  rollingDice?(set?: unknown): RollingDice;
+  checkRoll?(formula: string, options?: RollOptions): { code: string } | null;
+  /** Empties the map's dice history; Atlas' dice log empties its shown scene's log on the event it emits. */
+  clearHistory?(): void;
+}
+
+/** A roll's critical mark, from the collection's rule (`tools/diceCrit.ts`). */
+export type RollCrit = 'high' | 'low' | null;
+
+/** One call of `rollDice`, as a caller made it. */
+export interface RollCall {
+  tool: DiceTool;
+  formula: string;
+  source?: RollSource;
+  origin?: RollOrigin;
+  options?: RollOptions;
+}

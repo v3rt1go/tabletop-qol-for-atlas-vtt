@@ -1,0 +1,10 @@
+{
+  "id": "tabletop-qol",
+  "name": "Tabletop QoL for Atlas VTT",
+  "version": "0.1.0",
+  "minAppVersion": "1.13.0",
+  "description": "Quality-of-life add-ons for Atlas VTT: a roll dialog before each roll, and a roll log of every roll in the sidebar. A community plugin, not made, endorsed or supported by Atlas VTT.",
+  "author": "v3rt1go",
+  "authorUrl": "https://github.com/v3rt1go",
+  "isDesktopOnly": true
+}
