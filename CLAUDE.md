@@ -20,3 +20,7 @@ Public screenshots show only the plugin's own UI or Atlas' starter content, neve
 ## Releasing
 
 Bump `version` in `manifest.json` and `package.json`, add it to `versions.json`, commit, then `npm run build` and `gh release create <version> main.js manifest.json styles.css` (the tag is the bare version, as Obsidian and BRAT expect).
+
+## Where planning lives
+
+Issues, milestones, plans and decisions for this plugin live in the private repository `v3rt1go/tabletop-suite` (local `../atlas-extensions`, start at `docs/HANDOFF.md`). File issues there: `gh … -R v3rt1go/tabletop-suite`, never on this repository. Commit here as you work; push this repository only when publishing a release.
