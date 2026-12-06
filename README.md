@@ -1,13 +1,16 @@
 # Tabletop QoL for Atlas VTT
 
-An [Obsidian](https://obsidian.md) plugin of quality-of-life add-ons for [Atlas VTT](https://github.com/atlas-vtt/atlas-vtt). Each add-on is a **module** you turn on and off by itself. There are two so far:
+An [Obsidian](https://obsidian.md) plugin of quality-of-life add-ons for [Atlas VTT](https://github.com/atlas-vtt/atlas-vtt). Each add-on is a **module** you turn on and off by itself. There are two:
 
-- **Roll dialog**: before a roll you click, asks for advantage or disadvantage, a modifier, a flavor and, if you want, a Target number that marks the roll Success or Fail.
-- **Roll log**: every dice roll from every map in one panel in Obsidian's sidebar, kept until you clear it.
+- **[Roll dialog](#roll-dialog)**: before a roll you click, asks for advantage or disadvantage, a modifier, a flavor and, if you want, a Target number that marks the roll Success or Fail. It shows the dice it will throw, then rolls through Atlas as usual.
+- **[Roll log](#roll-log)**: every dice roll from every map in one panel in Obsidian's sidebar, with its dice, marks and outcome, kept until you clear it.
 
 Tabletop QoL is a community plugin. It is not made, endorsed or supported by Atlas VTT or Atlas Online.
 
-![The roll log in Obsidian's right sidebar](docs/img/roll-log.png)
+<p>
+  <img src="docs/img/roll-dialog.png" alt="The roll dialog: Advantage adds a d6, with a 1d4 modifier, a flavor and a Target of 14" width="49%">
+  <img src="docs/img/target-roll-log.png" alt="The roll log: rolls as cards, marked Success or Fail against a Target number" width="40%">
+</p>
 
 ## Requirements
 
@@ -41,9 +44,13 @@ Both modules are on once the plugin is. Each has a card with an **Enabled** swit
 - *Settings → Tabletop QoL for Atlas VTT* (under *Community plugins* in the sidebar).
 - The **puzzle button** that Tabletop QoL adds to Atlas' map toolbar (in the GM's view, just before the GM view switch). It opens a window you can move by its title bar.
 
+<img src="docs/img/modules.png" alt="The Tabletop QoL window: the Roll dialog and Roll log cards with their settings" width="480">
+
 ## Roll dialog
 
 Before a roll you click (in the dice tray, a statblock or a note), a dialog opens and asks how to roll:
+
+<img src="docs/img/roll-dialog.png" alt="The roll dialog for a Goblin's Scimitar: Advantage adds a green d6, a 1d4 modifier, the flavor 'from behind' and a Target of 14" width="480">
 
 - **Advantage, normal or disadvantage**, following the dice set's own rule: D&D keeps the best of two d20s, Daggerheart adds a d6. A roll advantage can't change, like damage, gets no buttons. If you chose a side in Atlas' own right-click menu, the dialog starts on it.
 - **A modifier**: a number or dice, such as `+2`, `1d4` or `-1d6 + 1`.
