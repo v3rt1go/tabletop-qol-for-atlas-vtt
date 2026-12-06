@@ -1,5 +1,5 @@
 // Formula arithmetic for the dialog: what a roll will throw and add. Plain functions; Atlas makes the roll itself.
-import type { DieGroup, RollCrit, RollingDice, RollOptions, RollResult, RollSource, Side } from '../../atlas/types.ts';
+import type { DieGroup, NamedModifier, RollCrit, RollingDice, RollOptions, RollResult, RollSource, Side } from '../../atlas/types.ts';
 
 const LABELS = /\[[^\]]*\]/g;
 const DICE_TERM = /([+-]?)\s*(\d*)d(\d+)([a-z!<>=]*\d*)/gi;
@@ -159,6 +159,31 @@ export function outcome(total: number, target: number, under: boolean, crit: Rol
 
 export const targetText = (target: number, under: boolean): string => `vs ${target}${under ? ' or under' : ''}`;
 export const targetHint = (target: number, under: boolean): string => `Needs ${target} or ${under ? 'less' : 'more'}`;
+/** The Target number and the Way to succeed, for the GM's eyes: "Target 15 or more". */
+export const targetCondition = (target: number, under: boolean): string => `Target ${target} or ${under ? 'less' : 'more'}`;
+
+/**
+ * A roll's source as a re-roll of a marked roll hands it back: its name before the suffix, and the Target number to
+ * compare the new roll with. The stash is read as untrusted: the source may come back from a saved map.
+ */
+export function unmarked(source: RollSource | undefined): { source: RollSource | undefined; again?: { target: number; under: boolean } } {
+  const stash = source?.tabletopQol;
+  if (!source || !stash || !Number.isInteger(stash.target) || typeof stash.under !== 'boolean') return { source };
+  const { tabletopQol: _, abilityName: __, ...rest } = source;
+  const name = typeof stash.name === 'string' && stash.name !== '' ? stash.name : undefined;
+  return { source: name ? { ...rest, abilityName: name } : rest, again: { target: stash.target, under: stash.under } };
+}
+
+// A label as Atlas compares it with a roll's name (`formulaLabel` in `tools/namedModifiers.ts`, `LABEL_LENGTH` 24)
+const labelKey = (label: string): string => label.replace(/[^\p{L}\p{N} '-]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 24).trim().toLocaleLowerCase();
+
+/**
+ * The labelled constants less those Atlas merges with the roll's name (`rollName`): once the name carries the suffix
+ * Atlas no longer sees them as one, and would show "Dex: Success + Dex". Their value stays in the roll's modifiers.
+ */
+export function labelsBesides(named: NamedModifier[] | undefined, name: string): NamedModifier[] | undefined {
+  return named?.filter((term) => labelKey(term.label) !== labelKey(name));
+}
 
 // Atlas' limit for the players' copy of an ability name (`online/protocol/dice.ts`, `MAX_ABILITY_NAME`)
 const MAX_NAME = 200;

@@ -1,10 +1,11 @@
-import { ButtonComponent, ExtraButtonComponent, Modal, Notice, Setting, type App } from 'obsidian';
-import { markRoll, showRollsToPlayers, type Roll } from '../../atlas/internals.ts';
-import type { RollCall, RollingDice, RollResult, Side } from '../../atlas/types.ts';
+import { ButtonComponent, ExtraButtonComponent, Modal, Setting, type App } from 'obsidian';
+import { showRollsToPlayers, type Roll } from '../../atlas/internals.ts';
+import type { RollCall, RollingDice, Side } from '../../atlas/types.ts';
 import type { RollDialogSettings } from './clicks.ts';
+import { rollMarked } from './mark.ts';
 import {
-  addedNumber, completed, holdsSetDice, outcome, outcomeLabel, readTarget, rolledFormula, rollTitle, setWay, sidedFormula, sidesFor, targetHint, targetName,
-  targetText, thrownDice, withFlavor, withSide, type DrawnDie,
+  addedNumber, completed, holdsSetDice, readTarget, rolledFormula, rollTitle, setWay, sidedFormula, sidesFor, targetHint, thrownDice, withFlavor,
+  withSide, type DrawnDie,
 } from './dice.ts';
 
 // Left to right as on screen; Normal in the middle
@@ -54,7 +55,11 @@ export class RollDialog extends Modal {
   private targetSetting?: Setting;
   private wayButtons: [boolean, HTMLButtonElement][] = [];
 
-  constructor(app: App, private readonly call: RollCall, private readonly roll: Roll, private readonly settings: RollDialogSettings) {
+  /** `again`: the Target number of the marked roll this one rolls again, filled in. */
+  constructor(
+    app: App, private readonly call: RollCall, private readonly roll: Roll, private readonly settings: RollDialogSettings,
+    private readonly again?: { target: number; under: boolean },
+  ) {
     super(app);
     // The dice set's dice and rules: what a bare bonus rolls and what advantage does
     this.rolling = call.tool.rollingDice?.(call.options?.set) ?? { dice: [] };
@@ -115,9 +120,11 @@ export class RollDialog extends Modal {
   /** The Target field, and the Way to succeed: the set's, else a switch starting at Meet or beat. */
   private addTarget(contentEl: HTMLElement): void {
     const way = setWay(this.rolling);
-    this.under = way === 'under';
+    this.under = way ? way === 'under' : this.again?.under ?? false;
+    this.target = this.again?.target;
     this.targetSetting = new Setting(contentEl).setName('Target').addText((text) => {
       text.inputEl.inputMode = 'numeric';
+      if (this.target !== undefined) text.setValue(String(this.target));
       text.onChange((value) => { this.target = readTarget(value); this.refreshTarget(); });
     });
     if (!way) {
@@ -136,20 +143,6 @@ export class RollDialog extends Modal {
     for (const [under, button] of this.wayButtons) {
       button.toggleClass('is-active', under === this.under);
       button.setAttr('aria-pressed', String(under === this.under));
-    }
-  }
-
-  /** Writes the Outcome onto Atlas' roll: in its ability name as the settings and "Show to players" allow, else a notice. */
-  private mark(roll: RollResult, target: number, under: boolean): void {
-    const result = outcome(roll.total, target, under, roll.crit ?? null);
-    const name = roll.source?.abilityName;
-    roll.tabletopQol = { target, under, outcome: result, ...(name && { name }) };
-    // Unknown counts as shown: the Target number must never reach players
-    const hidden = showRollsToPlayers(this.app)?.shown() === false;
-    if (hidden || this.settings.showOutcome) {
-      roll.source = { ...(roll.source ?? { type: 'toolbar' }), abilityName: targetName(name, target, under, result, hidden) };
-    } else {
-      new Notice(`${name ? `${name} ` : ''}${targetText(target, under)}: ${outcomeLabel(result)} (hidden from players)`);
     }
   }
 
@@ -178,7 +171,7 @@ export class RollDialog extends Modal {
     const { target, under } = this;
     const result = target === undefined || !this.targetSetting
       ? this.roll(call)
-      : markRoll(call.tool, (roll) => this.mark(roll, target, under), () => this.roll(call));
+      : rollMarked(this.app, this.settings, call, this.roll, target, under);
     if (result === null) return void this.errorEl.setText('Atlas did not make this roll.');
     this.close();
   }

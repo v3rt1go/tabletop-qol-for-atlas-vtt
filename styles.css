@@ -248,6 +248,12 @@
   --mark-rgb: var(--color-yellow-rgb);
 }
 
+/* The Target number and the Way to succeed, beside the Outcome */
+.tabletop-suite-roll-log__mark--target {
+  text-transform: none;
+  letter-spacing: normal;
+}
+
 /* A solid pill for the Outcome, the mark that matters most */
 .tabletop-suite-roll-log__mark--success,
 .tabletop-suite-roll-log__mark--fail {
@@ -320,14 +326,12 @@
 .dice-log-entry[data-tabletop-qol-outcome="success"],
 .atlas-online-log__roll[data-tabletop-qol-outcome="success"] {
   --tabletop-suite-outcome-rgb: var(--color-green-rgb);
-  --tabletop-suite-outcome-word: "Success";
 }
 
 .atlas-dice-roll[data-tabletop-qol-outcome="fail"],
 .dice-log-entry[data-tabletop-qol-outcome="fail"],
 .atlas-online-log__roll[data-tabletop-qol-outcome="fail"] {
   --tabletop-suite-outcome-rgb: var(--color-red-rgb);
-  --tabletop-suite-outcome-word: "Fail";
 }
 
 .atlas-dice-roll[data-tabletop-qol-outcome]:has(.atlas-dice-roll__total > *) .atlas-dice-roll__sheet,
@@ -338,10 +342,11 @@
   background-image: linear-gradient(rgba(var(--tabletop-suite-outcome-rgb), 0.16), rgba(var(--tabletop-suite-outcome-rgb), 0.16));
 }
 
-.atlas-dice-roll[data-tabletop-qol-outcome]:has(.atlas-dice-roll__total > *) .atlas-dice-roll__who::after,
-.dice-log-entry[data-tabletop-qol-outcome] .dice-log-entry__ability-name::after,
-.atlas-online-log__roll[data-tabletop-qol-outcome]:not(:has(.is-rolling)) .atlas-online-log__byline::after {
-  content: var(--tabletop-suite-outcome-word);
+.atlas-dice-roll[data-tabletop-qol-outcome]:has(.atlas-dice-roll__total > *) [data-tabletop-qol-pill]::after,
+.dice-log-entry[data-tabletop-qol-outcome] [data-tabletop-qol-pill]::after,
+.atlas-online-log__roll[data-tabletop-qol-outcome]:not(:has(.is-rolling)) [data-tabletop-qol-pill]::after {
+  content: attr(data-tabletop-qol-pill);
+  align-self: flex-start;
   flex-shrink: 0;
   margin-left: var(--size-4-2);
   padding: 0 var(--size-4-2);
@@ -352,4 +357,22 @@
   font-weight: var(--font-semibold);
   letter-spacing: 0.04em;
   text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* In the dice log the pill has its own line, under the total */
+.dice-log-entry [data-tabletop-qol-pill]::after {
+  margin-left: 0;
+}
+
+/* On Atlas' roll card the pill takes a line of its own under the name, so the name keeps its room */
+.atlas-dice-roll__who[data-tabletop-qol-pill] {
+  flex-wrap: wrap;
+  justify-content: center;
+  row-gap: var(--size-4-1);
+}
+
+.atlas-dice-roll__who[data-tabletop-qol-pill]::after {
+  flex-basis: auto;
+  margin-left: 0;
 }

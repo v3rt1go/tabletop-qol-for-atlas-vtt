@@ -1,7 +1,7 @@
 // Every reach into Atlas VTT's internals is in this file: Atlas has no official calls for these.
 // Each one checks what it finds and gives up quietly when an Atlas release has changed it.
 import type { App, EventRef } from 'obsidian';
-import { ROLL_CARD_NAMES, ROLL_CARDS } from './dom.ts';
+import { ROLL_CARD_NAMES, ROLL_CARD_PILLS, ROLL_CARDS } from './dom.ts';
 import type { DiceTool, RollCall, RollResult } from './types.ts';
 
 const ATLAS_PLUGIN = 'atlas-vtt';
@@ -204,20 +204,43 @@ export function addToolbarEnd(app: App, make: () => HTMLElement): () => void {
   });
 }
 
-const OUTCOME_ATTRIBUTE = 'data-tabletop-qol-outcome';
+const OUTCOME = 'data-tabletop-qol-outcome';
+const PILL = 'data-tabletop-qol-pill';
 
 /**
- * Sets `data-tabletop-qol-outcome` on every roll card and table log row whose name `outcomeOf` reads an Outcome in, for
- * the plugin's styles. A data attribute, as React keeps attributes it did not set. Atlas draws its roll cards in a
- * portal on the window's body, so the body of each window with a map is watched. Returns what stops it and takes them off.
+ * The roll Atlas draws an element for: the `result` its React component was given (`DiceRollPanel`, `DiceRollEntry`),
+ * found through React's own key on the element. Null where there is none (Atlas Online's table log rows draw a copy).
  */
-export function markOutcomes(app: App, outcomeOf: (name: string) => string | null): () => void {
+function rollOf(element: Element): object | null {
+  const key = Object.keys(element).find((name) => name.startsWith('__reactFiber$'));
+  let fiber = key ? (element as unknown as Record<string, { memoizedProps?: { result?: unknown }; return?: unknown } | undefined>)[key] : undefined;
+  for (let depth = 0; fiber && depth < 8; depth++) {
+    const result = fiber.memoizedProps?.result;
+    if (typeof result === 'object' && result !== null && typeof (result as { id?: unknown }).id === 'string') return result;
+    fiber = fiber.return as typeof fiber;
+  }
+  return null;
+}
+
+/**
+ * Marks every roll card, dice log entry and table log row that `read` gives an Outcome for, from the roll Atlas drew
+ * it for or else its name: `data-tabletop-qol-outcome` on it and the pill's text in `data-tabletop-qol-pill` where the
+ * pill goes, for the plugin's styles. Data attributes, as React keeps attributes it did not set. Atlas draws its roll
+ * cards in a portal on the window's body, so the body of each window with a map is watched. Returns what stops it and
+ * takes them off.
+ */
+export function markOutcomes(app: App, read: (roll: object | null, name: string) => { outcome: string; label: string } | null): () => void {
   return eachMap(app, (body) => {
+    const set = (element: Element | null, name: string, value: string | undefined): void => {
+      if (!element || element.getAttribute(name) === (value ?? null)) return;
+      if (value === undefined) element.removeAttribute(name);
+      else element.setAttribute(name, value);
+    };
     const mark = (): void => {
       for (const roll of body.querySelectorAll(ROLL_CARDS)) {
-        const outcome = outcomeOf(roll.querySelector(ROLL_CARD_NAMES)?.textContent ?? '');
-        if (outcome === null) roll.removeAttribute(OUTCOME_ATTRIBUTE);
-        else if (roll.getAttribute(OUTCOME_ATTRIBUTE) !== outcome) roll.setAttribute(OUTCOME_ATTRIBUTE, outcome);
+        const found = read(rollOf(roll), roll.querySelector(ROLL_CARD_NAMES)?.textContent ?? '');
+        set(roll, OUTCOME, found?.outcome);
+        set(roll.querySelector(ROLL_CARD_PILLS), PILL, found?.label);
       }
     };
     // Attributes are not watched, so setting one does not call `mark` again.
@@ -227,7 +250,10 @@ export function markOutcomes(app: App, outcomeOf: (name: string) => string | nul
     mark();
     return () => {
       observer.disconnect();
-      for (const roll of body.querySelectorAll(`[${OUTCOME_ATTRIBUTE}]`)) roll.removeAttribute(OUTCOME_ATTRIBUTE);
+      for (const element of body.querySelectorAll(`[${OUTCOME}], [${PILL}]`)) {
+        element.removeAttribute(OUTCOME);
+        element.removeAttribute(PILL);
+      }
     };
   }, (map) => map.ownerDocument.body);
 }

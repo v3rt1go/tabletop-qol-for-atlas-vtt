@@ -13,6 +13,8 @@ export const ROLL_TARGETS = '.atlas-dice-link, .atlas-dice-presets__roll, .atlas
  */
 export const ROLL_CARDS = '.atlas-dice-roll, .dice-log-entry, .atlas-online-log__roll';
 export const ROLL_CARD_NAMES = '.atlas-dice-roll__label, .dice-log-entry__ability-name, .atlas-online-log__roll-ability';
+/** Where in each the plugin's Outcome pill goes: the card's header, the entry's body, the row's byline. */
+export const ROLL_CARD_PILLS = '.atlas-dice-roll__who, .dice-log-entry__body, .atlas-online-log__byline';
 
 /** Atlas' classes for an Obsidian modal (`ATLAS_NATIVE_MODAL_CLASSES`): its close control and title look like Atlas' windows. */
 export const NATIVE_MODAL_CLASSES = ['atlas-vtt-plugin', 'atlas-native-modal'] as const;

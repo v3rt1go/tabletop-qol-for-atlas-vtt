@@ -78,15 +78,13 @@ export class RollLogView extends ItemView {
       if (roll.timestamp) when.createEl('time', { text: this.time.format(roll.timestamp), attr: { datetime: new Date(roll.timestamp).toISOString() } });
       if (row.who && row.what) item.createDiv({ cls: 'tabletop-suite-roll-log__what', text: row.what });
 
-      const marks: [string, string, string?][] = [];
+      const marks: [string, string][] = [];
       if (row.advantage) marks.push([row.advantage, MARKS[row.advantage]]);
       if (row.crit) marks.push([row.crit, MARKS[row.crit]]);
-      if (row.outcome) marks.push([row.outcome.result, outcomeLabel(row.outcome.result), row.outcome.tooltip]);
+      if (row.outcome) marks.push([row.outcome.result, outcomeLabel(row.outcome.result)], ['target', row.outcome.condition]);
       if (marks.length) {
         const pills = item.createDiv({ cls: 'tabletop-suite-roll-log__marks' });
-        for (const [kind, text, tooltip] of marks) {
-          pills.createSpan({ cls: `tabletop-suite-roll-log__mark tabletop-suite-roll-log__mark--${kind}`, text, attr: tooltip ? { 'aria-label': tooltip } : {} });
-        }
+        for (const [kind, text] of marks) pills.createSpan({ cls: `tabletop-suite-roll-log__mark tabletop-suite-roll-log__mark--${kind}`, text });
       }
 
       const summary = item.createDiv({ cls: 'tabletop-suite-roll-log__summary' });

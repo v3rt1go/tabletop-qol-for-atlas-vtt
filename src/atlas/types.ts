@@ -12,6 +12,18 @@ export interface RollSource {
   tokenName?: string;
   tokenImagePath?: string;
   abilityName?: string;
+  /**
+   * The plugin's own: a marked roll's Target number and its name before the suffix, so a re-roll Atlas makes from the
+   * roll's source (its dice log's "Roll again") is compared again. Players never get it: Atlas shares only `type`
+   * and `abilityName`.
+   */
+  tabletopQol?: { target: number; under: boolean; name?: string };
+}
+
+/** A labelled constant of a roll (`+2[Dex]`), as Atlas keeps it beside the roll's total. */
+export interface NamedModifier {
+  label: string;
+  value: number;
 }
 
 /** The token of a scene a roll was made for. */
@@ -64,6 +76,7 @@ export interface RollResult {
   total: number;
   crit?: RollCrit;
   source?: RollSource;
+  namedModifiers?: NamedModifier[];
   /** The plugin's own field: the roll dialog's Target number and Outcome. */
   tabletopQol?: { target: number; under: boolean; outcome: 'success' | 'fail'; /** The ability name before the suffix. */ name?: string };
 }

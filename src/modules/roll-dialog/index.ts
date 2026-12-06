@@ -1,8 +1,10 @@
 import { Notice, Platform, Setting } from 'obsidian';
 import { interceptRolls, markOutcomes } from '../../atlas/internals.ts';
+import type { RollResult } from '../../atlas/types.ts';
 import type { SuiteModule } from '../../module.ts';
 import { clickIntent, DEFAULT_SETTINGS, opensFor, userClick, type OpenFor, type RollDialogSettings } from './clicks.ts';
-import { outcomeIn, withSide } from './dice.ts';
+import { outcomeIn, outcomeLabel, targetCondition, unmarked, withSide } from './dice.ts';
+import { rollMarked } from './mark.ts';
 import { RollDialog } from './dialog.ts';
 
 const MOD_KEY = Platform.isMacOS ? 'Cmd' : 'Ctrl';
@@ -16,15 +18,26 @@ export const rollDialog: SuiteModule<RollDialogSettings> = {
   defaults: DEFAULT_SETTINGS,
 
   start({ app, settings }) {
-    // Atlas' cards and table log rows of marked rolls, tinted by the plugin's styles while the setting is on
-    const stopOutcomes = markOutcomes(app, (name) => (settings.target ? outcomeIn(name) : null));
-    const stopRolls = interceptRolls(app, (call, roll) => {
+    // Atlas' cards and log entries of marked rolls, shown with their Outcome and, to the GM, their Target number
+    const stopOutcomes = markOutcomes(app, (roll, name) => {
+      if (!settings.target) return null;
+      const mark = (roll as RollResult | null)?.tabletopQol;
+      if (mark) return { outcome: mark.outcome, label: `${outcomeLabel(mark.outcome)} · ${targetCondition(mark.target, mark.under)}` };
+      // A row Atlas draws from a copy of the roll (Atlas Online's table log): only its name says the Outcome
+      const said = roll ? null : outcomeIn(name);
+      return said && { outcome: said, label: outcomeLabel(said) };
+    });
+    const stopRolls = interceptRolls(app, (asked, roll) => {
+      // A re-roll of a marked roll (Atlas' "Roll again"): its own name back, compared again with its Target number
+      const { source, again } = unmarked(asked.source);
+      const call = { ...asked, source };
+      const make: typeof roll = (made) => (again && settings.target ? rollMarked(app, settings, made, roll, again.target, again.under) : roll(made));
       const click = userClick(activeWindow.event ?? window.event);
-      if (!click || !opensFor(call, settings.openFor)) return roll(call);
+      if (!click || !opensFor(call, settings.openFor)) return make(call);
       const intent = clickIntent(click, Platform.isMacOS, settings.rollAtOnce);
-      if (intent === 'roll') return roll(call);
-      if (intent !== 'dialog') return roll({ ...call, options: withSide(call.options, intent) });
-      new RollDialog(app, call, roll, settings).open();
+      if (intent === 'roll') return make(call);
+      if (intent !== 'dialog') return make({ ...call, options: withSide(call.options, intent) });
+      new RollDialog(app, call, roll, settings, again).open();
       // shortcut: the caller reads null as "no roll made" and shows nothing; the dialog makes the roll later
       return null;
     }, () => new Notice('Tabletop QoL: the roll dialog does not work with this version of Atlas VTT.'));

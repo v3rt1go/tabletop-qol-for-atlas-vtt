@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { RollingDice } from '../../atlas/types.ts';
-import { holdsSetDice, outcome, outcomeIn, readTarget, setWay, targetHint, targetName, targetText } from './dice.ts';
+import { holdsSetDice, labelsBesides, outcome, outcomeIn, readTarget, setWay, targetCondition, targetHint, targetName, targetText, unmarked } from './dice.ts';
 
 const d20: RollingDice = { dice: [{ count: 1, sides: 20 }], crit: 'natural' };
 
@@ -71,4 +71,30 @@ test('outcomeIn: the Outcome a name as Atlas shows it ends with, or before its l
   assert.equal(outcomeIn('Hit Points'), null);
   assert.equal(outcomeIn('Successful Strike'), null);
   assert.equal(outcomeIn('Note: Failure'), null);
+});
+
+test('targetCondition: the Target number and the Way to succeed, in words', () => {
+  assert.equal(targetCondition(15, false), 'Target 15 or more');
+  assert.equal(targetCondition(40, true), 'Target 40 or less');
+});
+
+test('unmarked: a re-roll of a marked roll gets its name back and its Target number to compare again', () => {
+  const marked = { type: 'statblock' as const, tokenName: 'Goblin', abilityName: 'Str: Fail', tabletopQol: { target: 15, under: false, name: 'Str' } };
+  assert.deepEqual(unmarked(marked), { source: { type: 'statblock', tokenName: 'Goblin', abilityName: 'Str' }, again: { target: 15, under: false } });
+  // A roll that had no name has none again
+  assert.deepEqual(unmarked({ type: 'toolbar', abilityName: 'Success', tabletopQol: { target: 12, under: true } }), { source: { type: 'toolbar' }, again: { target: 12, under: true } });
+  const plain = { type: 'toolbar' as const, abilityName: 'Perception' };
+  assert.deepEqual(unmarked(plain), { source: plain });
+  assert.deepEqual(unmarked(undefined), { source: undefined });
+  // Odd stashes are left alone: the source came back from a saved map
+  assert.deepEqual(unmarked({ type: 'toolbar', tabletopQol: { target: '15' } } as never), { source: { type: 'toolbar', tabletopQol: { target: '15' } } });
+});
+
+test('labelsBesides: the labels Atlas would have merged with the name are dropped', () => {
+  const dex = [{ label: 'Dex', value: 2 }, { label: 'Bless', value: 1 }];
+  assert.deepEqual(labelsBesides(dex, 'dex'), [{ label: 'Bless', value: 1 }]);
+  assert.deepEqual(labelsBesides(dex, 'Dex · from behind'), dex);
+  assert.deepEqual(labelsBesides([{ label: 'Sleight of Hand', value: 3 }], 'Sleight-of Hand!'), [{ label: 'Sleight of Hand', value: 3 }]);
+  assert.deepEqual(labelsBesides([{ label: 'Sleight of Hand', value: 3 }], 'Sleight of  Hand!'), []);
+  assert.equal(labelsBesides(undefined, 'Dex'), undefined);
 });

@@ -122,11 +122,11 @@ test('readRoll: the Outcome, read field by field and saved', () => {
 
 test('rowParts: the Outcome mark after landing, its tooltip, and "what" without the suffix', () => {
   const landed = rowParts(readRoll(marked)!, true);
-  assert.deepEqual(landed.outcome, { result: 'fail', tooltip: 'vs 19' });
+  assert.deepEqual(landed.outcome, { result: 'fail', condition: 'Target 19 or more' });
   assert.equal(landed.what, 'Scimitar · from behind');
   assert.equal(rowParts(readRoll(marked)!, false).outcome, undefined);
   const under = rowParts(readRoll({ ...marked, tabletopQol: { target: 40, under: true, outcome: 'success' } })!, true);
-  assert.deepEqual(under.outcome, { result: 'success', tooltip: 'vs 40 or under' });
+  assert.deepEqual(under.outcome, { result: 'success', condition: 'Target 40 or less' });
   assert.equal(under.what, ''); // the roll had no name: the suffix alone is not shown
 });
 

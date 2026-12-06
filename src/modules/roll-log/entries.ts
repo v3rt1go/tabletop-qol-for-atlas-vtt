@@ -1,6 +1,6 @@
 // The roll log's entries and settings, read from what Atlas announces and from data.json. Pure: no Obsidian here.
 import type { AdvantageSide, RollCrit, RollResult } from '../../atlas/types.ts';
-import { targetText, type Outcome } from '../roll-dialog/dice.ts';
+import { targetCondition, type Outcome } from '../roll-dialog/dice.ts';
 
 /**
  * A logged roll: the fields of Atlas' `DiceRollResult` (`types/diceTypes.ts`) the log shows, under Atlas' names, and
@@ -135,7 +135,7 @@ export function showsMap(entries: readonly LoggedRoll[], mapName: MapName): bool
 export function rowParts(roll: LoggedRoll, landed: boolean): {
   who: string; what: string; formula: string; total: string;
   dice: { text: string; colour?: string; dropped: boolean }[]; added?: string; advantage?: AdvantageSide; crit?: 'high' | 'low';
-  outcome?: { result: Outcome; tooltip: string };
+  outcome?: { result: Outcome; condition: string };
 } {
   const mark = roll.tabletopQol;
   return {
@@ -149,6 +149,6 @@ export function rowParts(roll: LoggedRoll, landed: boolean): {
     ...(landed && roll.modifiers && { added: roll.modifiers > 0 ? `+${roll.modifiers}` : `−${-roll.modifiers}` }),
     ...(roll.advantage && { advantage: roll.advantage }),
     ...(landed && roll.crit && { crit: roll.crit }),
-    ...(landed && mark && { outcome: { result: mark.outcome, tooltip: targetText(mark.target, mark.under) } }),
+    ...(landed && mark && { outcome: { result: mark.outcome, condition: targetCondition(mark.target, mark.under) } }),
   };
 }
