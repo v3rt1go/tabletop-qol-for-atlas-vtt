@@ -12,7 +12,10 @@ export interface LoggedRoll {
   map?: string;
   formula: string;
   total: number;
-  rolls: { die: string; value: number; dropped?: true }[];
+  /** `name` and `colour` are what the dice set calls and paints the die (Daggerheart's Hope and Fear). */
+  rolls: { die: string; value: number; dropped?: true; name?: string; colour?: string }[];
+  /** The number added to the dice. */
+  modifiers?: number;
   advantage?: AdvantageSide;
   crit?: Exclude<RollCrit, null>;
   source?: { tokenName?: string; abilityName?: string };
@@ -41,6 +44,8 @@ export const DEFAULT_SETTINGS: RollLogSettings = {
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 const text = (value: unknown): string | undefined => (typeof value === 'string' && value !== '' ? value : undefined);
 const finite = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
+// Only a hex colour: it is written into the row's style
+const colour = (value: unknown): string | undefined => (typeof value === 'string' && /^#[0-9a-f]{3,8}$/i.test(value) ? value : undefined);
 
 /**
  * A roll as Atlas announced it, or as the log saved it, read field by field: a trust boundary. Unknown or odd fields
@@ -60,9 +65,12 @@ export function readRoll(value: unknown, map?: string): LoggedRoll | null {
   if (Array.isArray(value.rolls)) {
     for (const die of value.rolls) {
       if (!isObject(die) || typeof die.die !== 'string' || !finite(die.value)) continue;
-      roll.rolls.push(die.dropped === true ? { die: die.die, value: die.value, dropped: true } : { die: die.die, value: die.value });
+      const name = text(die.name);
+      const paint = colour(die.colour);
+      roll.rolls.push({ die: die.die, value: die.value, ...(die.dropped === true && { dropped: true as const }), ...(name && { name }), ...(paint && { colour: paint }) });
     }
   }
+  if (finite(value.modifiers)) roll.modifiers = value.modifiers;
   if (value.advantage === 'advantage' || value.advantage === 'disadvantage') roll.advantage = value.advantage;
   if (value.crit === 'high' || value.crit === 'low') roll.crit = value.crit;
   if (isObject(value.source)) {
@@ -126,7 +134,7 @@ export function showsMap(entries: readonly LoggedRoll[], mapName: MapName): bool
 /** What one row shows. Until its dice land: no total, no dice, no critical or Outcome mark, as Atlas' own log does. */
 export function rowParts(roll: LoggedRoll, landed: boolean): {
   who: string; what: string; formula: string; total: string;
-  dice: { value: string; dropped: boolean }[]; advantage?: AdvantageSide; crit?: 'high' | 'low';
+  dice: { text: string; colour?: string; dropped: boolean }[]; added?: string; advantage?: AdvantageSide; crit?: 'high' | 'low';
   outcome?: { result: Outcome; tooltip: string };
 } {
   const mark = roll.tabletopQol;
@@ -136,7 +144,9 @@ export function rowParts(roll: LoggedRoll, landed: boolean): {
     what: mark ? mark.name ?? '' : roll.source?.abilityName ?? '',
     formula: roll.formula,
     total: landed ? String(roll.total) : '…',
-    dice: landed ? roll.rolls.map((die) => ({ value: String(die.value), dropped: die.dropped === true })) : [],
+    // As Atlas' table log writes a die: "Hope: 11", "d20: 17"
+    dice: landed ? roll.rolls.map((die) => ({ text: `${die.name ?? die.die}: ${die.value}`, ...(die.colour && { colour: die.colour }), dropped: die.dropped === true })) : [],
+    ...(landed && roll.modifiers && { added: roll.modifiers > 0 ? `+${roll.modifiers}` : `−${-roll.modifiers}` }),
     ...(roll.advantage && { advantage: roll.advantage }),
     ...(landed && roll.crit && { crit: roll.crit }),
     ...(landed && mark && { outcome: { result: mark.outcome, tooltip: targetText(mark.target, mark.under) } }),

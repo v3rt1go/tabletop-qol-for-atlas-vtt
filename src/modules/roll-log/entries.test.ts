@@ -13,7 +13,7 @@ const roll = (id: string, extra: Partial<LoggedRoll> = {}): LoggedRoll => ({ id,
 
 test('readRoll keeps what the log shows and drops the rest', () => {
   assert.deepEqual(readRoll(atlasRoll, 'Cave'), {
-    id: 'r1', timestamp: 1000, map: 'Cave', formula: '2d20kh1+5', total: 22, advantage: 'advantage',
+    id: 'r1', timestamp: 1000, map: 'Cave', formula: '2d20kh1+5', total: 22, modifiers: 5, advantage: 'advantage',
     rolls: [{ die: 'd20', value: 17 }, { die: 'd20', value: 3, dropped: true }],
     source: { tokenName: 'Goblin', abilityName: 'Scimitar (sneaky)' },
   });
@@ -70,7 +70,7 @@ test('rowParts: who and what for a toolbar, statblock and player roll', () => {
   const statblock = rowParts(readRoll(atlasRoll, 'Cave')!, true);
   assert.deepEqual(statblock, {
     who: 'Goblin', what: 'Scimitar (sneaky)', formula: '2d20kh1+5', total: '22', advantage: 'advantage',
-    dice: [{ value: '17', dropped: false }, { value: '3', dropped: true }],
+    dice: [{ text: 'd20: 17', dropped: false }, { text: 'd20: 3', dropped: true }], added: '+5',
   });
   // A player's public roll for a token carries the token's name and Atlas' fixed `player` label, never shown
   const player = rowParts(readRoll({ ...atlasRoll, player: 'Player', source: { type: 'toolbar', tokenName: 'Mira' } })!, true);
@@ -128,4 +128,19 @@ test('rowParts: the Outcome mark after landing, its tooltip, and "what" without 
   const under = rowParts(readRoll({ ...marked, tabletopQol: { target: 40, under: true, outcome: 'success' } })!, true);
   assert.deepEqual(under.outcome, { result: 'success', tooltip: 'vs 40 or under' });
   assert.equal(under.what, ''); // the roll had no name: the suffix alone is not shown
+});
+
+test('readRoll and rowParts: the dice as pills, by the set\'s names and colours, and the added number', () => {
+  const hope = readRoll({
+    id: 'h', total: 18, formula: '1d12+1d12+2', modifiers: 2,
+    rolls: [{ die: 'd12', value: 11, name: 'Hope', colour: '#ca8a04' }, { die: 'd12', value: 5, name: 'Fear', colour: 'red; background: url(x)' }],
+  })!;
+  assert.deepEqual(hope.rolls, [{ die: 'd12', value: 11, name: 'Hope', colour: '#ca8a04' }, { die: 'd12', value: 5, name: 'Fear' }]);
+  const row = rowParts(hope, true);
+  assert.deepEqual(row.dice, [{ text: 'Hope: 11', colour: '#ca8a04', dropped: false }, { text: 'Fear: 5', dropped: false }]);
+  assert.equal(row.added, '+2');
+  assert.equal(rowParts({ ...hope, modifiers: -1 }, true).added, '−1');
+  assert.equal(rowParts({ ...hope, modifiers: 0 }, true).added, undefined);
+  assert.equal(rowParts(hope, false).added, undefined);
+  assert.equal(readRoll({ id: 'x', total: 1, modifiers: 'two' })!.modifiers, undefined);
 });

@@ -1,8 +1,8 @@
 import { Notice, Platform, Setting } from 'obsidian';
-import { interceptRolls } from '../../atlas/internals.ts';
+import { interceptRolls, markOutcomes } from '../../atlas/internals.ts';
 import type { SuiteModule } from '../../module.ts';
 import { clickIntent, DEFAULT_SETTINGS, opensFor, userClick, type OpenFor, type RollDialogSettings } from './clicks.ts';
-import { withSide } from './dice.ts';
+import { outcomeIn, withSide } from './dice.ts';
 import { RollDialog } from './dialog.ts';
 
 const MOD_KEY = Platform.isMacOS ? 'Cmd' : 'Ctrl';
@@ -16,7 +16,9 @@ export const rollDialog: SuiteModule<RollDialogSettings> = {
   defaults: DEFAULT_SETTINGS,
 
   start({ app, settings }) {
-    return interceptRolls(app, (call, roll) => {
+    // Atlas' cards and table log rows of marked rolls, tinted by the plugin's styles while the setting is on
+    const stopOutcomes = markOutcomes(app, (name) => (settings.target ? outcomeIn(name) : null));
+    const stopRolls = interceptRolls(app, (call, roll) => {
       const click = userClick(activeWindow.event ?? window.event);
       if (!click || !opensFor(call, settings.openFor)) return roll(call);
       const intent = clickIntent(click, Platform.isMacOS, settings.rollAtOnce);
@@ -26,6 +28,7 @@ export const rollDialog: SuiteModule<RollDialogSettings> = {
       // shortcut: the caller reads null as "no roll made" and shows nothing; the dialog makes the roll later
       return null;
     }, () => new Notice('Tabletop QoL: the roll dialog does not work with this version of Atlas VTT.'));
+    return () => { stopRolls(); stopOutcomes(); };
   },
 
   settings(el, { settings, save }) {

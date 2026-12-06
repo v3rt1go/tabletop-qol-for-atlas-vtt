@@ -1,6 +1,7 @@
 // Every reach into Atlas VTT's internals is in this file: Atlas has no official calls for these.
 // Each one checks what it finds and gives up quietly when an Atlas release has changed it.
 import type { App, EventRef } from 'obsidian';
+import { ROLL_CARD_NAMES, ROLL_CARDS } from './dom.ts';
 import type { DiceTool, RollCall, RollResult } from './types.ts';
 
 const ATLAS_PLUGIN = 'atlas-vtt';
@@ -161,39 +162,72 @@ export function markRoll<T>(tool: DiceTool, mark: (roll: RollResult) => void, ru
 }
 
 /**
+ * Calls `start` with every open map's element, or with what `part` picks of it once for all the maps that share it,
+ * now and as maps open; what it returns is called when no map has it any more or this stops. Returns what stops it.
+ */
+function eachMap(app: App, start: (map: HTMLElement) => () => void, part = (map: HTMLElement): HTMLElement => map): () => void {
+  const running = new Map<HTMLElement, () => void>();
+  const scan = (): void => {
+    const maps = new Set(app.workspace.getLeavesOfType(ATLAS_MAP_VIEW).map((leaf) => part(leaf.view.containerEl)));
+    for (const [map, stop] of running) {
+      if (maps.has(map)) continue;
+      stop();
+      running.delete(map);
+    }
+    for (const map of maps) if (!running.has(map)) running.set(map, start(map));
+  };
+  scan();
+  const layout: EventRef = app.workspace.on('layout-change', scan);
+  return () => {
+    app.workspace.offref(layout);
+    for (const stop of running.values()) stop();
+    running.clear();
+  };
+}
+
+/**
  * Keeps an element made by `make` first in every map's toolbar end slot, just before Atlas' GM view switch. Only the
  * GM's toolbar has that slot. React redraws the toolbar and drops foreign nodes, so each map is watched and the element
  * put back. Returns what removes it.
  */
 export function addToolbarEnd(app: App, make: () => HTMLElement): () => void {
-  const placed = new Map<HTMLElement, { element: HTMLElement; observer: MutationObserver }>();
-  const place = (map: HTMLElement, element: HTMLElement): void => {
-    const end = map.querySelector('.atlas-main-toolbar > .atlas-toolbar-end');
-    if (end && end.firstElementChild !== element) end.prepend(element);
-  };
-  const forget = (map: HTMLElement): void => {
-    const entry = placed.get(map);
-    entry?.observer.disconnect();
-    entry?.element.remove();
-    placed.delete(map);
-  };
-  const scan = (): void => {
-    const maps = new Set(app.workspace.getLeavesOfType(ATLAS_MAP_VIEW).map((leaf) => leaf.view.containerEl));
-    for (const map of placed.keys()) if (!maps.has(map)) forget(map);
-    for (const map of maps) {
-      if (placed.has(map)) continue;
-      const element = make();
-      const observer = new MutationObserver(() => place(map, element));
-      observer.observe(map, { childList: true, subtree: true });
-      placed.set(map, { element, observer });
-      place(map, element);
-    }
-  };
+  return eachMap(app, (map) => {
+    const element = make();
+    const place = (): void => {
+      const end = map.querySelector('.atlas-main-toolbar > .atlas-toolbar-end');
+      if (end && end.firstElementChild !== element) end.prepend(element);
+    };
+    const observer = new MutationObserver(place);
+    observer.observe(map, { childList: true, subtree: true });
+    place();
+    return () => { observer.disconnect(); element.remove(); };
+  });
+}
 
-  scan();
-  const layout: EventRef = app.workspace.on('layout-change', scan);
-  return () => {
-    app.workspace.offref(layout);
-    for (const map of [...placed.keys()]) forget(map);
-  };
+const OUTCOME_ATTRIBUTE = 'data-tabletop-qol-outcome';
+
+/**
+ * Sets `data-tabletop-qol-outcome` on every roll card and table log row whose name `outcomeOf` reads an Outcome in, for
+ * the plugin's styles. A data attribute, as React keeps attributes it did not set. Atlas draws its roll cards in a
+ * portal on the window's body, so the body of each window with a map is watched. Returns what stops it and takes them off.
+ */
+export function markOutcomes(app: App, outcomeOf: (name: string) => string | null): () => void {
+  return eachMap(app, (body) => {
+    const mark = (): void => {
+      for (const roll of body.querySelectorAll(ROLL_CARDS)) {
+        const outcome = outcomeOf(roll.querySelector(ROLL_CARD_NAMES)?.textContent ?? '');
+        if (outcome === null) roll.removeAttribute(OUTCOME_ATTRIBUTE);
+        else if (roll.getAttribute(OUTCOME_ATTRIBUTE) !== outcome) roll.setAttribute(OUTCOME_ATTRIBUTE, outcome);
+      }
+    };
+    // Attributes are not watched, so setting one does not call `mark` again.
+    // shortcut: rescans the window on every change, typing in a note included; cheap at a few dozen cards, watch only while the setting is on if it shows in a profile
+    const observer = new MutationObserver(mark);
+    observer.observe(body, { childList: true, subtree: true, characterData: true });
+    mark();
+    return () => {
+      observer.disconnect();
+      for (const roll of body.querySelectorAll(`[${OUTCOME_ATTRIBUTE}]`)) roll.removeAttribute(OUTCOME_ATTRIBUTE);
+    };
+  }, (map) => map.ownerDocument.body);
 }

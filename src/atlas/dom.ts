@@ -7,6 +7,13 @@
  */
 export const ROLL_TARGETS = '.atlas-dice-link, .atlas-dice-presets__roll, .atlas-dice-tray__history-row';
 
+/**
+ * A roll as Atlas shows it, and the element in it that names the roll: its card over the map, an entry of the dice log
+ * (titled "Table log"), a row of Atlas Online's table log.
+ */
+export const ROLL_CARDS = '.atlas-dice-roll, .dice-log-entry, .atlas-online-log__roll';
+export const ROLL_CARD_NAMES = '.atlas-dice-roll__label, .dice-log-entry__ability-name, .atlas-online-log__roll-ability';
+
 /** Atlas' classes for an Obsidian modal (`ATLAS_NATIVE_MODAL_CLASSES`): its close control and title look like Atlas' windows. */
 export const NATIVE_MODAL_CLASSES = ['atlas-vtt-plugin', 'atlas-native-modal'] as const;
 

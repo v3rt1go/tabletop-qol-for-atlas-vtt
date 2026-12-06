@@ -171,3 +171,13 @@ export function targetName(name: string | undefined, target: number, under: bool
   const room = MAX_NAME - suffix.length;
   return (name.length > room ? `${name.slice(0, room - 1)}…` : name) + suffix;
 }
+
+/**
+ * The Outcome a roll's name, as Atlas shows it, carries from `targetName`: at its end, or before the labels Atlas
+ * joins after it with " + ". shortcut: read from the text, so an ability itself named "…: Success" counts; Atlas' cards
+ * carry no roll id to match by.
+ */
+export function outcomeIn(text: string): Outcome | null {
+  const found = /(?:^|: )(Success|Fail)(?: \+ |$)/.exec(text.trim());
+  return found ? (found[1] === 'Success' ? 'success' : 'fail') : null;
+}

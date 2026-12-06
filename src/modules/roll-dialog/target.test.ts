@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { RollingDice } from '../../atlas/types.ts';
-import { holdsSetDice, outcome, readTarget, setWay, targetHint, targetName, targetText } from './dice.ts';
+import { holdsSetDice, outcome, outcomeIn, readTarget, setWay, targetHint, targetName, targetText } from './dice.ts';
 
 const d20: RollingDice = { dice: [{ count: 1, sides: 20 }], crit: 'natural' };
 
@@ -60,4 +60,15 @@ test('targetName: the suffix, the Target number only when asked, the name cut an
   assert.equal(cut.length, 200);
   assert.ok(cut.endsWith('… · vs 15: Success'));
   assert.equal(targetName('x'.repeat(185), 15, false, 'fail', true).length, 199); // fits: not cut
+});
+
+test('outcomeIn: the Outcome a name as Atlas shows it ends with, or before its labels', () => {
+  assert.equal(outcomeIn('Scimitar · from behind: Success'), 'success');
+  assert.equal(outcomeIn('from behind · vs 15: Fail'), 'fail');
+  assert.equal(outcomeIn('Dex: Success + Dex'), 'success'); // Atlas joins the formula's labels after it
+  assert.equal(outcomeIn('Fail'), 'fail');
+  assert.equal(outcomeIn('Success + Dex'), 'success');
+  assert.equal(outcomeIn('Hit Points'), null);
+  assert.equal(outcomeIn('Successful Strike'), null);
+  assert.equal(outcomeIn('Note: Failure'), null);
 });

@@ -68,33 +68,40 @@ export class RollLogView extends ItemView {
       const row = rowParts(roll, !this.log.inAir.has(roll.id));
       const item = list.createEl('li', { cls: 'tabletop-suite-roll-log__row' });
       if (row.crit) item.addClass(`tabletop-suite-roll-log__row--crit-${row.crit}`);
+      if (row.outcome) item.addClass(`tabletop-suite-roll-log__row--${row.outcome.result}`);
 
-      const top = item.createDiv({ cls: 'tabletop-suite-roll-log__meta' });
-      if (roll.timestamp) top.createEl('time', { text: this.time.format(roll.timestamp), attr: { datetime: new Date(roll.timestamp).toISOString() } });
-      if (withMap && roll.map) top.createSpan({ text: roll.map });
-      for (const mark of [row.advantage, row.crit]) {
-        if (mark) top.createSpan({ cls: `tabletop-suite-roll-log__mark tabletop-suite-roll-log__mark--${mark}`, text: MARKS[mark] });
-      }
-      if (row.outcome) {
-        top.createSpan({
-          cls: `tabletop-suite-roll-log__mark tabletop-suite-roll-log__mark--${row.outcome.result}`,
-          text: outcomeLabel(row.outcome.result), attr: { 'aria-label': row.outcome.tooltip },
-        });
-      }
-      if (row.who || row.what) {
-        const said = item.createDiv({ cls: 'tabletop-suite-roll-log__said' });
-        if (row.who) said.createSpan({ cls: 'tabletop-suite-roll-log__who', text: row.who });
-        if (row.what) said.createSpan({ text: row.what });
+      // Who rolled, when and where; then what for
+      const head = item.createDiv({ cls: 'tabletop-suite-roll-log__head' });
+      head.createSpan({ cls: 'tabletop-suite-roll-log__who', text: row.who || row.what });
+      const when = head.createSpan({ cls: 'tabletop-suite-roll-log__when' });
+      if (withMap && roll.map) when.createSpan({ text: roll.map });
+      if (roll.timestamp) when.createEl('time', { text: this.time.format(roll.timestamp), attr: { datetime: new Date(roll.timestamp).toISOString() } });
+      if (row.who && row.what) item.createDiv({ cls: 'tabletop-suite-roll-log__what', text: row.what });
+
+      const marks: [string, string, string?][] = [];
+      if (row.advantage) marks.push([row.advantage, MARKS[row.advantage]]);
+      if (row.crit) marks.push([row.crit, MARKS[row.crit]]);
+      if (row.outcome) marks.push([row.outcome.result, outcomeLabel(row.outcome.result), row.outcome.tooltip]);
+      if (marks.length) {
+        const pills = item.createDiv({ cls: 'tabletop-suite-roll-log__marks' });
+        for (const [kind, text, tooltip] of marks) {
+          pills.createSpan({ cls: `tabletop-suite-roll-log__mark tabletop-suite-roll-log__mark--${kind}`, text, attr: tooltip ? { 'aria-label': tooltip } : {} });
+        }
       }
 
-      const result = item.createDiv({ cls: 'tabletop-suite-roll-log__result' });
-      const how = result.createDiv({ cls: 'tabletop-suite-roll-log__how' });
-      how.createDiv({ cls: 'tabletop-suite-roll-log__formula', text: row.formula });
-      if (row.dice.length) {
-        const dice = how.createDiv({ cls: 'tabletop-suite-roll-log__dice' });
-        for (const die of row.dice) dice.createEl(die.dropped ? 's' : 'span', { text: die.value });
+      const summary = item.createDiv({ cls: 'tabletop-suite-roll-log__summary' });
+      summary.createSpan({ cls: 'tabletop-suite-roll-log__formula', text: row.formula });
+      summary.createSpan({ cls: 'tabletop-suite-roll-log__total', text: row.total });
+
+      if (row.dice.length || row.added) {
+        const dice = item.createDiv({ cls: 'tabletop-suite-roll-log__dice' });
+        for (const die of row.dice) {
+          const pill = dice.createSpan({ cls: `tabletop-suite-roll-log__die${die.dropped ? ' tabletop-suite-roll-log__die--dropped' : ''}` });
+          if (die.colour) pill.createSpan({ cls: 'tabletop-suite-roll-log__swatch', attr: { style: `background-color: ${die.colour}` } });
+          pill.appendText(die.text);
+        }
+        if (row.added) dice.createSpan({ cls: 'tabletop-suite-roll-log__die', text: row.added });
       }
-      result.createDiv({ cls: 'tabletop-suite-roll-log__total', text: row.total });
     }
   }
 }
